@@ -1,7 +1,7 @@
 # Defines how fast the robot moves and how closely it follows the path
 TrajectoryPlannerROS:
   # Robot Configuration Parameters
-  max_vel_x: 0.20      # Max linear speed (m/s) - Start slow!
+  max_vel_x: 0.30      # Max linear speed (m/s) - Start slow!
   min_vel_x: 0.05
   
   max_vel_theta: 1.0   # Max rotation speed (rad/s)
