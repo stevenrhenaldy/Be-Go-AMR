@@ -1,6 +1,8 @@
 <launch>
     <!-- ARGUMENTS -->
-    <arg name="map_file" default="$(find main)/maps/lab_251012.yaml"/>
+    <!-- dorm_251012.yaml -->
+    <!-- lab_251012.yaml -->
+    <arg name="map_file" default="$(find main)/maps/dorm_251012.yaml"/>
 
     <!-- 1. HARDWARE SECTION -->
     <node pkg="rosserial_python" type="serial_node.py" name="serial_node">
