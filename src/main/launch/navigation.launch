@@ -1,9 +1,8 @@
 <launch>
     <!-- ARGUMENTS -->
-    <!-- CHANGE THIS to your actual map filename -->
     <arg name="map_file" default="$(find main)/maps/lab_251012.yaml"/>
 
-    <!-- 1. HARDWARE SECTION (Drivers) -->
+    <!-- 1. HARDWARE SECTION -->
     <node pkg="rosserial_python" type="serial_node.py" name="serial_node">
         <param name="port" value="/dev/serial/by-id/usb-Arduino__www.arduino.cc__0043_5573532383535160E152-if00"/>
         <param name="baud" value="115200"/>
@@ -16,40 +15,43 @@
     <node pkg="tf" type="static_transform_publisher" name="base_to_laser" args="0 0 0.1 3.14159 0 0 base_link laser 20" />
     <node pkg="tf" type="static_transform_publisher" name="base_to_footprint" args="0 0 0 0 0 0 base_link base_footprint 20" />
 
-
     <!-- 2. NAVIGATION SECTION -->
 
-    <!-- Map Server: Loads the static map -->
+    <!-- Map Server -->
     <node pkg="map_server" name="map_server" type="map_server" args="$(arg map_file)"/>
 
-    <!-- AMCL: Localization (Where am I?) -->
+    <!-- AMCL (Localization) -->
     <node pkg="amcl" type="amcl" name="amcl" output="screen">
         <param name="odom_frame_id" value="odom"/>
         <param name="base_frame_id" value="base_footprint"/>
         <param name="global_frame_id" value="map"/>
         <param name="scan_topic" value="scan"/>
-        <!-- Particles -->
+        
+        <!-- OPTIMIZATION: 500-2000 is plenty for a Pi 4 -->
         <param name="min_particles" value="500"/>
-        <param name="max_particles" value="3000"/>
-        <!-- Movement thresholds -->
+        <param name="max_particles" value="2000"/>
+        
         <param name="update_min_d" value="0.1"/>
         <param name="update_min_a" value="0.1"/>
+        
+        <!-- High tolerance for latency -->
+        <param name="transform_tolerance" value="2.0"/>
+        <param name="gui_publish_rate" value="1.0"/>
     </node>
 
-    <!-- Move Base: Path Planning (How do I get there?) -->
+    <!-- Move Base (Path Planner) -->
     <node pkg="move_base" type="move_base" respawn="false" name="move_base" output="screen">
         <param name="base_local_planner" value="base_local_planner/TrajectoryPlannerROS" />
         
-
-	<!-- FIX: Add patience for transform lookups -->
-        <param name="transform_tolerance" value="1.5" />
-
-	<!-- FIX: Lower frequency to 5Hz to reduce CPU load on Raspberry Pi -->
+        <!-- OPTIMIZATION: 5Hz is the Golden Number for RPi Navigation -->
         <param name="controller_frequency" value="5.0" />
-        <param name="planner_patience" value="5.0" />
         <param name="controller_patience" value="15.0" />
+        <param name="planner_patience" value="5.0" />
+        
+        <!-- High tolerance prevents "Extrapolation Errors" -->
+        <param name="transform_tolerance" value="2.0" />
 
-        <!-- Load the config files we created -->
+        <!-- Load Configs -->
         <rosparam file="$(find main)/config/costmap_common_params.yaml" command="load" ns="global_costmap" />
         <rosparam file="$(find main)/config/costmap_common_params.yaml" command="load" ns="local_costmap" />
         <rosparam file="$(find main)/config/local_costmap_params.yaml" command="load" />
@@ -59,5 +61,4 @@
 
     <!-- 3. VISUALIZATION -->
     <node name="rviz" pkg="rviz" type="rviz" args="-d $(find main)/rviz/navigation.rviz" />
-
 </launch>

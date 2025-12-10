@@ -58,5 +58,5 @@
 
     <!-- 7. Start RViz (Visualization) -->
     <!-- Launches RViz with the default RPLidar configuration -->
-    <node name="rviz" pkg="rviz" type="rviz" args="-d $(find rplidar_ros)/rviz/rplidar.rviz" />
+    <node name="rviz" pkg="rviz" type="rviz" args="-d $(find main)/rviz/mapping.rviz" />
 </launch>
