@@ -1,0 +1,19 @@
+# Publisher and Subscriber
+odom_frame: odom
+map_frame: map
+base_frame: base_link
+scan_topic: /scan
+mode: mapping # or localization
+
+# Mapping Parameters
+debug_logging: false
+throttle_scans: 1
+transform_publish_period: 0.02 # If 0, map->odom transform not published
+map_update_interval: 1.0
+resolution: 0.05
+min_laser_range: 0.15 # RPLidar A1 min range
+max_laser_range: 12.0 # RPLidar A1 max range
+minimum_time_interval: 0.5
+transform_timeout: 0.5
+tf_buffer_duration: 10.0
+stack_size_to_use: 40000000 # program needs a larger stack size to serialize large maps
