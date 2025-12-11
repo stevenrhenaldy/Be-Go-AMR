@@ -1,22 +1,33 @@
 <launch>
-    <!-- 1. Connect to Arduino -->
+    <!-- 1. HARDWARE SECTION -->
     <node pkg="rosserial_python" type="serial_node.py" name="serial_node">
-	<param name="port" value="/dev/serial/by-id/usb-Arduino__www.arduino.cc__0043_5573532383535160E152-if00"/>
+        <param name="port" value="/dev/serial/by-id/usb-Arduino__www.arduino.cc__0043_5573532383535160E152-if00"/>
         <param name="baud" value="115200"/>
     </node>
 
-    <!-- 2. Start RPLidar A1 -->
     <include file="$(find rplidar_ros)/launch/rplidar_a1.launch" />
+    
+    <!-- Odom Node (Publishes to /wheel_odom) -->
+    <node pkg="odom" type="odom_pub.py" name="odom_node" output="screen"/>
 
-    <!-- 3. Start Odometry Calculation -->
-    <node pkg="odom" type="odom_pub.py" name="odom_node" output="screen" />
+    <!-- 2. TRANSFORMS -->
+    <!-- Lidar: Rotated 180 degrees (3.14159) to fix orientation -->
+    <node pkg="tf" type="static_transform_publisher" name="base_to_laser" args="0 0 0.1 3.14159 0 0 base_link laser 20" />
+    
+    <!-- Footprint -->
+    <node pkg="tf" type="static_transform_publisher" name="base_to_footprint" args="0 0 0 0 0 0 base_link base_footprint 20" />
+    
+    <!-- IMU: Located 6cm forward -->
+    <node pkg="tf" type="static_transform_publisher" name="base_to_imu" args="0.06 0 0.05 0 0 0 base_link imu_link 20" />
 
-    <!-- 4. Publish Static Transform (Base_Link -> Laser) -->
-    <node pkg="tf" type="static_transform_publisher" name="base_to_laser" 
-          args="0 0 0.1 0 0 0 base_link laser 20" />
+    <!-- 3. SENSOR FUSION (EKF) -->
+    <!-- Fuses Wheel Odom + IMU -> /odom -->
+    <node pkg="robot_localization" type="ekf_localization_node" name="ekf_se" clear_params="true">
+        <rosparam command="load" file="$(find main)/config/ekf.yaml" />
+        <remap from="odometry/filtered" to="odom"/>
+    </node>
 
-    <!-- 5. Publish Static Transform (Base_Link -> Base_Footprint) -->
-    <node pkg="tf" type="static_transform_publisher" name="base_to_footprint" 
-          args="0 0 0 0 0 0 base_link base_footprint 20" />
-
+    <!-- 4. VISUALIZATION -->
+    <!-- View the robot to ensure everything looks correct -->
+    <node name="rviz" pkg="rviz" type="rviz" args="-d $(find rplidar_ros)/rviz/rplidar.rviz" />
 </launch>

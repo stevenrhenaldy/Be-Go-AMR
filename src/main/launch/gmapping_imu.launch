@@ -1,0 +1,57 @@
+<launch>
+    <!-- 1. HARDWARE SECTION -->
+    <node pkg="rosserial_python" type="serial_node.py" name="serial_node">
+        <param name="port" value="/dev/serial/by-id/usb-Arduino__www.arduino.cc__0043_5573532383535160E152-if00"/>
+        <param name="baud" value="115200"/>
+    </node>
+
+    <include file="$(find rplidar_ros)/launch/rplidar_a1.launch" />
+    
+    <!-- Odom Node: Publishes raw wheel data to /wheel_odom (ensure python script is updated!) -->
+    <node pkg="odom" type="odom_pub.py" name="odom_node" output="screen"/>
+
+    <!-- Static Transforms -->
+    <node pkg="tf" type="static_transform_publisher" name="base_to_laser" args="0 0 0.1 3.14159 0 0 base_link laser 20" />
+    <node pkg="tf" type="static_transform_publisher" name="base_to_footprint" args="0 0 0 0 0 0 base_link base_footprint 20" />
+    <!-- NEW: IMU Transform (6cm Forward, 5cm Up) -->
+    <node pkg="tf" type="static_transform_publisher" name="base_to_imu" args="0.06 0 0.05 0 0 0 base_link imu_link 20" />
+
+    <!-- 2. SENSOR FUSION (EKF) -->
+    <!-- This node takes /wheel_odom and /imu, fuses them, and publishes to /odom -->
+    <node pkg="robot_localization" type="ekf_localization_node" name="ekf_se" clear_params="true">
+        <rosparam command="load" file="$(find main)/config/ekf.yaml" />
+        <!-- REMAP: Output to /odom so Gmapping uses it automatically -->
+        <remap from="odometry/filtered" to="odom"/>
+    </node>
+
+    <!-- 3. MAPPING (Gmapping) -->
+    <node pkg="gmapping" type="slam_gmapping" name="slam_gmapping" output="screen">
+        <param name="base_frame" value="base_footprint"/>
+        <param name="odom_frame" value="odom"/> <!-- Uses the fused EKF data now -->
+        
+        <param name="map_update_interval" value="1.0"/> 
+        <param name="maxUrange" value="10.0"/>
+        <param name="sigma" value="0.05"/>
+        <param name="kernelSize" value="1"/>
+        <param name="lstep" value="0.05"/>
+        <param name="astep" value="0.05"/>
+        <param name="iterations" value="5"/>
+        <param name="lsigma" value="0.075"/>
+        <param name="ogain" value="3.0"/>
+        <param name="lskip" value="0"/>
+        <param name="srr" value="0.1"/>
+        <param name="srt" value="0.2"/>
+        <param name="str" value="0.1"/>
+        <param name="stt" value="0.2"/>
+        <param name="linearUpdate" value="0.1"/>
+        <param name="angularUpdate" value="0.1"/>
+        <param name="xmin" value="-10.0"/>
+        <param name="ymin" value="-10.0"/>
+        <param name="xmax" value="10.0"/>
+        <param name="ymax" value="10.0"/>
+        <param name="delta" value="0.05"/>
+    </node>
+
+    <!-- 4. Start RViz (Visualization) -->
+    <node name="rviz" pkg="rviz" type="rviz" args="-d $(find main)/rviz/mapping.rviz" />
+</launch>
